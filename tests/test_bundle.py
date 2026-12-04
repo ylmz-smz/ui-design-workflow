@@ -68,5 +68,25 @@ class BundleTest(unittest.TestCase):
             self.assertTrue(any('colors.csv' in error for error in result['errors']))
 
 
+    def test_integrity_checker_rejects_missing_files_links_and_invalid_evals(self):
+        spec = importlib.util.spec_from_file_location('doctor', ROOT / 'scripts/doctor.py')
+        doctor = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(doctor)
+        with tempfile.TemporaryDirectory() as work:
+            clone = Path(work) / 'bundle'
+            shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns('.git', 'dist', '__pycache__'))
+            (clone / 'agents/openai.yaml').unlink()
+            (clone / 'references/prototype-patterns.md').unlink()
+            evals = clone / 'evals/evals.json'
+            data = json.loads(evals.read_text(encoding='utf-8'))
+            bad = dict(data['evals'][0], prompt='')
+            data['evals'].append(bad)
+            evals.write_text(json.dumps(data), encoding='utf-8')
+            result = doctor.verify_bundle(clone)
+            self.assertFalse(result['ok'])
+            for expected in ('agents/openai.yaml', 'prototype-patterns.md', '重复的评估 ID', '缺少 prompt'):
+                self.assertTrue(any(expected in error for error in result['errors']), result)
+
+
 if __name__ == '__main__':
     unittest.main()

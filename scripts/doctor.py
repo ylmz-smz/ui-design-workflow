@@ -14,10 +14,56 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify_bundle(root=ROOT):
+REQUIRED_BUNDLE_FILES = (
+    'SKILL.md', 'INSTALL.md', 'THIRD_PARTY_NOTICES.md',
+    'agents/openai.yaml', 'evals/evals.json',
+    'scripts/browser-audit.mjs', 'scripts/dom-audit.js',
+    'vendor/manifest.json',
+)
+
+
+def verify_evals(path):
+    """Check eval definitions, not whether a model passes them."""
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return ['无法读取评估定义: evals/evals.json']
+    if not isinstance(data, dict) or data.get('skill_name') != 'ui-design-workflow':
+        return ['评估定义的 skill_name 不正确']
+    cases = data.get('evals')
+    if not isinstance(cases, list) or not cases:
+        return ['评估用例必须是非空列表']
     errors = []
-    manifest = json.loads((root / 'vendor/manifest.json').read_text(encoding='utf-8'))
-    for source in manifest['sources']:
+    ids = set()
+    for index, case in enumerate(cases, 1):
+        if not isinstance(case, dict):
+            errors.append(f'评估用例 #{index} 必须是对象')
+            continue
+        case_id = case.get('id')
+        if type(case_id) is not int or case_id <= 0:
+            errors.append(f'评估用例 #{index} 的 ID 必须为正整数')
+        elif case_id in ids:
+            errors.append(f'重复的评估 ID: {case_id}')
+        else:
+            ids.add(case_id)
+        for field in ('prompt', 'expected_output'):
+            if not isinstance(case.get(field), str) or not case[field].strip():
+                errors.append(f'评估用例 #{index} 缺少 {field}')
+        files = case.get('files')
+        if not isinstance(files, list) or any(not isinstance(f, str) for f in files):
+            errors.append(f'评估用例 #{index} 的 files 必须为字符串列表')
+    return errors
+
+
+def verify_bundle(root=ROOT):
+    errors = [f'缺少安装包文件: {name}' for name in REQUIRED_BUNDLE_FILES
+              if not (root / name).is_file()]
+    evals = root / 'evals/evals.json'
+    if evals.is_file():
+        errors.extend(verify_evals(evals))
+    manifest_path = root / 'vendor/manifest.json'
+    sources = json.loads(manifest_path.read_text(encoding='utf-8'))['sources'] if manifest_path.is_file() else []
+    for source in sources:
         files = source['files']
         if not any('/licenses/' in f['bundled_path'] for f in files):
             errors.append('缺少许可: ' + source['repo'])
@@ -26,6 +72,8 @@ def verify_bundle(root=ROOT):
             if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != item['sha256']:
                 errors.append('缺失或已改变: ' + item['bundled_path'])
     for file in [root / 'SKILL.md', *(root / 'references').glob('*.md')]:
+        if not file.is_file():
+            continue
         for target in re.findall(r'\]\(([^)]+)\)', file.read_text(encoding='utf-8')):
             if '://' in target or target.startswith('#'):
                 continue
@@ -36,7 +84,7 @@ def verify_bundle(root=ROOT):
     for file in (root / 'vendor/ui-ux-pro-max/data').glob('*.csv'):
         with file.open(encoding='utf-8-sig', newline='') as stream:
             counts[file.stem] = sum(1 for _ in csv.DictReader(stream))
-    return {'ok': not errors, 'errors': errors, 'sources': len(manifest['sources']), 'catalog_rows': counts}
+    return {'ok': not errors, 'errors': errors, 'sources': len(sources), 'catalog_rows': counts}
 
 
 def environment():
