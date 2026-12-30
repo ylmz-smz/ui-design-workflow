@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {audit, findBrowser, validateOptions} from '../scripts/browser-audit.mjs';
@@ -11,6 +12,44 @@ test('reject invalid target schemes and viewport values', () => {
   assert.throws(() => validateOptions({url: 'https://example.com', widths: [NaN]}));
   assert.throws(() => validateOptions({url: 'https://example.com', widths: [12]}));
   assert.throws(() => validateOptions({url: 'https://example.com', waitMs: Infinity}));
+});
+
+test('report uses the responsive grid and keeps the disclosure usable', {skip: !findBrowser(), timeout: 60000}, async () => {
+  const work = await mkdtemp(path.join(tmpdir(), 'ui-grid-'));
+  try {
+    const fixture = new URL('./fixtures/report.html', import.meta.url);
+    const page = (await readFile(fixture, 'utf8')).replace('<link', `<base href="${fixture.href}"><link`);
+    // Run against the rendered CSS. The audit collects uncaught assertions in runtimeErrors.
+    const probe = `<script>
+      const main = document.querySelector('main');
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+      const check = (ok, message) => { if (!ok) throw Error(innerWidth + ': ' + message); };
+      const [columns, inset, gap] = innerWidth < 640 ? [4,16,16] : innerWidth < 1024 ? [8,24,20] : [12,32,24];
+      const grid = getComputedStyle(main);
+      check(grid.gridTemplateColumns.split(' ').length === columns, 'columns');
+      check(parseFloat(grid.columnGap) === gap && parseFloat(grid.paddingLeft) === inset, 'spacing');
+      const a = bounds('section'), b = bounds('aside');
+      check(a.left === bounds('header').left, 'header alignment');
+      check(innerWidth < 1024 ? b.top > a.bottom && a.width === b.width :
+        a.top === b.top && Math.abs(b.left - a.right - gap) < 1 && Math.abs(a.width - 2*b.width - gap) < 1, 'panes');
+      const summary = document.querySelector('summary');
+      check(bounds('summary').height >= 44, 'target');
+      summary.focus();
+      summary.click();
+      check(document.activeElement === summary && bounds('details p').height > 0, 'disclosure');
+      document.documentElement.style.fontSize = '200%';
+      check(bounds('summary').height >= 88, 'text scaling');
+      document.title = 'grid verified';
+    </script>`;
+    const file = path.join(work, 'report.html');
+    await writeFile(file, page.replace('</html>', probe + '</html>'));
+    const report = await audit({url: pathToFileURL(file).href, out: work, widths: [320,390,639,640,768,1023,1024,1440], waitMs: 0});
+    assert.deepEqual(report.runtimeErrors, []);
+    assert.equal(report.errors, 0, JSON.stringify(report.captures.flatMap(c => c.findings)));
+    assert.ok(report.captures.every(c => c.title === 'grid verified'));
+  } finally {
+    await rm(work, {recursive: true, force: true});
+  }
 });
 
 test('browser catches regressions and does not invent errors on corrected page', {skip: !findBrowser(), timeout: 60000}, async () => {

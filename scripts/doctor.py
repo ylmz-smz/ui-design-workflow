@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 REQUIRED_BUNDLE_FILES = (
-    'SKILL.md', 'INSTALL.md', 'THIRD_PARTY_NOTICES.md',
+    'SKILL.md', 'DESIGN.md', 'assets/tokens.css', 'INSTALL.md', 'THIRD_PARTY_NOTICES.md',
     'agents/openai.yaml', 'evals/evals.json',
     'scripts/browser-audit.mjs', 'scripts/dom-audit.js',
     'vendor/manifest.json',
@@ -71,7 +71,7 @@ def verify_bundle(root=ROOT):
             target = root / item['bundled_path']
             if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != item['sha256']:
                 errors.append('缺失或已改变: ' + item['bundled_path'])
-    for file in [root / 'SKILL.md', *(root / 'references').glob('*.md')]:
+    for file in [root / 'SKILL.md', root / 'DESIGN.md', *(root / 'references').glob('*.md')]:
         if not file.is_file():
             continue
         for target in re.findall(r'\]\(([^)]+)\)', file.read_text(encoding='utf-8')):

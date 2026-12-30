@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成员邀请页 · 界面检查示例</title>
+<link rel="stylesheet" href="../../assets/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: var(--font-body); }
+  main {
+    max-width: var(--page-max); margin-inline: auto; padding: var(--space-8) var(--page-inset);
+    display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--space-6) var(--gutter); align-items: start; overflow-wrap: anywhere;
+  }
+  header { grid-column: 1 / -1; }
+  h1, h2, p, dl, dd { margin: 0; }
+  h1 { font: var(--font-title); margin-block: var(--space-2); }
+  h2 { font: var(--font-section); }
+  header p:first-child, dt { color: var(--muted); font: var(--font-meta); }
+  section, aside {
+    padding: var(--page-inset); border: 1px solid var(--line);
+    border-radius: var(--radius-panel); background: var(--surface);
+  }
+  section { grid-column: span var(--main-span); }
+  aside { grid-column: span var(--aside-span); }
+  ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; }
+  li { display: flex; gap: var(--space-3); padding-block: var(--space-4); }
+  li + li { border-top: 1px solid var(--line); }
+  svg {
+    flex: none; width: var(--icon-size); height: var(--icon-size);
+    margin-block-start: calc((1lh - var(--icon-size)) / 2);
+  }
+  .pass { color: var(--success); }
+  .attention { color: var(--warning); }
+  li p, details p { margin-top: var(--space-1); color: var(--muted); }
+  dl { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+  dd { margin-top: var(--space-1); }
+  details { margin-top: var(--space-2); }
+  summary {
+    width: fit-content; min-height: var(--control-min); padding: var(--space-2) var(--space-4);
+    align-content: center; cursor: pointer; border-radius: var(--radius-control);
+    background: var(--accent); color: var(--on-accent);
+  }
+  summary:hover { background: var(--accent-hover); }
+  summary:active { background: var(--accent-pressed); }
+  summary:focus-visible { outline: 2px solid var(--focus); outline-offset: var(--space-1); }
+  details p { margin-top: var(--space-4); }
+</style>
+<main>
+  <header>
+    <p>界面检查　/　示例报告</p>
+    <h1>成员邀请页</h1>
+    <p>3 项检查中有 1 项需要修复。手机上看不到完整的邀请按钮。</p>
+  </header>
+  <section aria-labelledby="checks">
+    <h2 id="checks">检查结果</h2>
+    <ul>
+      <li>
+        <svg class="attention" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="10" cy="10" r="8"/><path d="M10 5.5v6m0 1.5v1.8"/>
+        </svg>
+        <div><strong>需要修复 · 移动布局</strong><p>邮箱地址较长时，「发送邀请」按钮右侧超出屏幕。</p></div>
+      </li>
+      <li>
+        <svg class="pass" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/>
+        </svg>
+        <div><strong>通过 · 字段对齐</strong><p>邮箱、角色和权限说明的左边缘对齐。</p></div>
+      </li>
+      <li>
+        <svg class="pass" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/>
+        </svg>
+        <div><strong>通过 · 操作层级</strong><p>「发送邀请」为主操作，「取消」使用次要样式。</p></div>
+      </li>
+    </ul>
+    <details>
+      <summary>修复建议</summary>
+      <p>让邮箱字段随容器收缩。空间不足时将操作组换到下一行，保留完整按钮文字。</p>
+    </details>
+  </section>
+  <aside aria-labelledby="context">
+    <h2 id="context">复现条件</h2>
+    <dl>
+      <div><dt>页面状态</dt><dd>已填写邮箱，等待发送</dd></div>
+      <div><dt>视口宽度</dt><dd>390 CSS px</dd></div>
+      <div><dt>测试邮箱</dt><dd>design.review.team@<wbr>example.com</dd></div>
+    </dl>
+  </aside>
+</main>
+</html>

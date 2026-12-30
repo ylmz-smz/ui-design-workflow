@@ -76,6 +76,7 @@ class BundleTest(unittest.TestCase):
             clone = Path(work) / 'bundle'
             shutil.copytree(ROOT, clone, ignore=shutil.ignore_patterns('.git', 'dist', '__pycache__'))
             (clone / 'agents/openai.yaml').unlink()
+            (clone / 'assets/tokens.css').unlink()
             (clone / 'references/prototype-patterns.md').unlink()
             evals = clone / 'evals/evals.json'
             data = json.loads(evals.read_text(encoding='utf-8'))
@@ -84,7 +85,7 @@ class BundleTest(unittest.TestCase):
             evals.write_text(json.dumps(data), encoding='utf-8')
             result = doctor.verify_bundle(clone)
             self.assertFalse(result['ok'])
-            for expected in ('agents/openai.yaml', 'prototype-patterns.md', '重复的评估 ID', '缺少 prompt'):
+            for expected in ('agents/openai.yaml', 'DESIGN.md -> assets/tokens.css', 'prototype-patterns.md', '重复的评估 ID', '缺少 prompt'):
                 self.assertTrue(any(expected in error for error in result['errors']), result)
 
 

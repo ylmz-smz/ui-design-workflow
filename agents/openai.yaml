@@ -1,4 +1,7 @@
 interface:
   display_name: "UI 设计工作流"
-  short_description: "按新建、已有产品改版和交付检查三种场景组织设计与验证"
-  default_prompt: "使用 $ui-design-workflow，根据当前任务选择新建、改版或交付检查，沿用项目规范并验证实际界面。"
+  short_description: "按项目规范设计和修改 Web 界面，统一设计变量并复查桌面与移动截图"
+  default_prompt: "使用 $ui-design-workflow，先读项目设计规范，按任务选择原型、实现或评审流程，实现后查看桌面与移动截图并修复问题。"
+
+policy:
+  allow_implicit_invocation: true
